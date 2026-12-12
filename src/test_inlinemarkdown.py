@@ -1,7 +1,7 @@
 import unittest
 
 from textnode import TextNode, TextType
-from inlinemarkdown import split_nodes_delimiter, extract_markdown_images, extract_markdown_links, split_nodes_image, split_nodes_link
+from inlinemarkdown import split_nodes_delimiter, extract_markdown_images, extract_markdown_links, split_nodes_image, split_nodes_link, text_to_textnodes
 
 
 class TestSplitNodesDelimiter(unittest.TestCase):
@@ -360,6 +360,81 @@ class TestSplitNodesLink(unittest.TestCase):
             ],
             new_nodes,
         )
+
+class TestTextToTextNodes(unittest.TestCase):
+    def test_everything(self):
+        text = (
+            "This is **text** with an _italic_ word and a `code block` and an "
+            "![obi wan image](https://i.imgur.com/fJRm4Vk.jpeg) and a [link](https://boot.dev)"
+        )
+        self.assertListEqual(
+            [
+                TextNode("This is ", TextType.TEXT),
+                TextNode("text", TextType.BOLD),
+                TextNode(" with an ", TextType.TEXT),
+                TextNode("italic", TextType.ITALIC),
+                TextNode(" word and a ", TextType.TEXT),
+                TextNode("code block", TextType.CODE),
+                TextNode(" and an ", TextType.TEXT),
+                TextNode("obi wan image", TextType.IMAGE, "https://i.imgur.com/fJRm4Vk.jpeg"),
+                TextNode(" and a ", TextType.TEXT),
+                TextNode("link", TextType.LINK, "https://boot.dev"),
+            ],
+            text_to_textnodes(text),
+        )
+
+    def test_plain_text(self):
+        self.assertListEqual(
+            [TextNode("Just plain text", TextType.TEXT)],
+            text_to_textnodes("Just plain text"),
+        )
+
+    def test_only_bold(self):
+        self.assertListEqual(
+            [TextNode("bold", TextType.BOLD)],
+            text_to_textnodes("**bold**"),
+        )
+
+    def test_bold_and_italic(self):
+        self.assertListEqual(
+            [
+                TextNode("bold", TextType.BOLD),
+                TextNode(" then ", TextType.TEXT),
+                TextNode("italic", TextType.ITALIC),
+            ],
+            text_to_textnodes("**bold** then _italic_"),
+        )
+
+    def test_multiple_links_and_images(self):
+        text = (
+            "![a](https://example.com/a.png) [one](https://one.com) "
+            "and [two](https://two.com)"
+        )
+        self.assertListEqual(
+            [
+                TextNode("a", TextType.IMAGE, "https://example.com/a.png"),
+                TextNode(" ", TextType.TEXT),
+                TextNode("one", TextType.LINK, "https://one.com"),
+                TextNode(" and ", TextType.TEXT),
+                TextNode("two", TextType.LINK, "https://two.com"),
+            ],
+            text_to_textnodes(text),
+        )
+
+    def test_code(self):
+        self.assertListEqual(
+            [
+                TextNode("Use ", TextType.TEXT),
+                TextNode("print()", TextType.CODE),
+                TextNode(" here", TextType.TEXT),
+            ],
+            text_to_textnodes("Use `print()` here"),
+        )
+
+    def test_unclosed_delimiter_raises(self):
+        with self.assertRaises(ValueError):
+            text_to_textnodes("This **never closes")
+
 
 if __name__ == "__main__":
     unittest.main()
