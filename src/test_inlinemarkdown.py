@@ -435,6 +435,5 @@ class TestTextToTextNodes(unittest.TestCase):
         with self.assertRaises(ValueError):
             text_to_textnodes("This **never closes")
 
-
 if __name__ == "__main__":
     unittest.main()
