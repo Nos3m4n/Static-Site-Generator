@@ -1,6 +1,6 @@
 import unittest
 
-from blockmarkdown import markdown_to_blocks
+from blockmarkdown import markdown_to_blocks, block_to_block_type, BlockType
 
 
 class TestMarkdownToBlocks(unittest.TestCase):
@@ -75,6 +75,65 @@ Third block
 
     def test_only_whitespace(self):
         self.assertEqual(markdown_to_blocks("\n\n   \n\n\n"), [])
+
+
+class TestBlockToBlockType(unittest.TestCase):
+    def test_headings(self):
+        for i in range(1, 7):
+            self.assertEqual(block_to_block_type("#" * i + " Heading"), BlockType.HEADING)
+
+    def test_seven_hashes_is_paragraph(self):
+        self.assertEqual(block_to_block_type("####### Too many"), BlockType.PARAGRAPH)
+
+    def test_heading_needs_space(self):
+        self.assertEqual(block_to_block_type("#NoSpace"), BlockType.PARAGRAPH)
+
+    def test_code(self):
+        self.assertEqual(block_to_block_type("```\ncode here\n```"), BlockType.CODE)
+
+    def test_code_multiple_lines(self):
+        block = "```\ndef f():\n    return 1\n```"
+        self.assertEqual(block_to_block_type(block), BlockType.CODE)
+
+    def test_unclosed_code_is_paragraph(self):
+        self.assertEqual(block_to_block_type("```\ncode here"), BlockType.PARAGRAPH)
+
+    def test_quote(self):
+        self.assertEqual(block_to_block_type("> line one\n> line two"), BlockType.QUOTE)
+
+    def test_quote_without_space(self):
+        self.assertEqual(block_to_block_type(">no space\n>still a quote"), BlockType.QUOTE)
+
+    def test_quote_with_unquoted_line_is_paragraph(self):
+        self.assertEqual(block_to_block_type("> quoted\nnot quoted"), BlockType.PARAGRAPH)
+
+    def test_unordered_list(self):
+        self.assertEqual(block_to_block_type("- one\n- two\n- three"), BlockType.UNORDERED_LIST)
+
+    def test_unordered_list_needs_space(self):
+        self.assertEqual(block_to_block_type("-one\n-two"), BlockType.PARAGRAPH)
+
+    def test_unordered_list_mixed_lines_is_paragraph(self):
+        self.assertEqual(block_to_block_type("- one\ntwo"), BlockType.PARAGRAPH)
+
+    def test_ordered_list(self):
+        self.assertEqual(block_to_block_type("1. one\n2. two\n3. three"), BlockType.ORDERED_LIST)
+
+    def test_ordered_list_double_digits(self):
+        block = "\n".join(f"{i}. item" for i in range(1, 12))
+        self.assertEqual(block_to_block_type(block), BlockType.ORDERED_LIST)
+
+    def test_ordered_list_must_start_at_one(self):
+        self.assertEqual(block_to_block_type("2. two\n3. three"), BlockType.PARAGRAPH)
+
+    def test_ordered_list_must_increment(self):
+        self.assertEqual(block_to_block_type("1. one\n3. three"), BlockType.PARAGRAPH)
+
+    def test_ordered_list_needs_space(self):
+        self.assertEqual(block_to_block_type("1.one\n2.two"), BlockType.PARAGRAPH)
+
+    def test_paragraph(self):
+        self.assertEqual(block_to_block_type("Just a normal paragraph\nover two lines"), BlockType.PARAGRAPH)
 
 
 if __name__ == "__main__":
