@@ -1,6 +1,11 @@
 import unittest
 
-from blockmarkdown import markdown_to_blocks, block_to_block_type, BlockType
+from blockmarkdown import (
+    markdown_to_blocks,
+    block_to_block_type,
+    BlockType,
+    markdown_to_html_node,
+)
 
 
 class TestMarkdownToBlocks(unittest.TestCase):
@@ -134,6 +139,118 @@ class TestBlockToBlockType(unittest.TestCase):
 
     def test_paragraph(self):
         self.assertEqual(block_to_block_type("Just a normal paragraph\nover two lines"), BlockType.PARAGRAPH)
+
+
+class TestMarkdownToHTMLNode(unittest.TestCase):
+    def test_paragraphs(self):
+        md = """
+This is **bolded** paragraph
+text in a p
+tag here
+
+This is another paragraph with _italic_ text and `code` here
+
+"""
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><p>This is <b>bolded</b> paragraph text in a p tag here</p><p>This is another paragraph with <i>italic</i> text and <code>code</code> here</p></div>",
+        )
+
+    def test_codeblock(self):
+        md = """
+```
+This is text that _should_ remain
+the **same** even with inline stuff
+```
+"""
+        node = markdown_to_html_node(md)
+        html = node.to_html()
+        self.assertEqual(
+            html,
+            "<div><pre><code>This is text that _should_ remain\nthe **same** even with inline stuff\n</code></pre></div>",
+        )
+
+    def test_headings(self):
+        md = """
+# Heading 1
+
+### Heading with **bold**
+
+###### Heading 6
+"""
+        self.assertEqual(
+            markdown_to_html_node(md).to_html(),
+            "<div><h1>Heading 1</h1><h3>Heading with <b>bold</b></h3><h6>Heading 6</h6></div>",
+        )
+
+    def test_quote(self):
+        md = """
+> This is a quote
+> with _italic_ in it
+>and no space here
+"""
+        self.assertEqual(
+            markdown_to_html_node(md).to_html(),
+            "<div><blockquote>This is a quote with <i>italic</i> in it and no space here</blockquote></div>",
+        )
+
+    def test_unordered_list(self):
+        md = """
+- first item
+- second with `code`
+- third
+"""
+        self.assertEqual(
+            markdown_to_html_node(md).to_html(),
+            "<div><ul><li>first item</li><li>second with <code>code</code></li><li>third</li></ul></div>",
+        )
+
+    def test_ordered_list(self):
+        md = """
+1. first
+2. second with **bold**
+3. third
+"""
+        self.assertEqual(
+            markdown_to_html_node(md).to_html(),
+            "<div><ol><li>first</li><li>second with <b>bold</b></li><li>third</li></ol></div>",
+        )
+
+    def test_link_in_paragraph(self):
+        md = "Visit [boot dev](https://www.boot.dev) today"
+        self.assertEqual(
+            markdown_to_html_node(md).to_html(),
+            '<div><p>Visit <a href="https://www.boot.dev">boot dev</a> today</p></div>',
+        )
+
+    def test_mixed_document(self):
+        md = """
+# Title
+
+Some intro text.
+
+- a
+- b
+
+1. one
+2. two
+
+> a wise quote
+
+```
+code here
+```
+"""
+        self.assertEqual(
+            markdown_to_html_node(md).to_html(),
+            "<div><h1>Title</h1><p>Some intro text.</p>"
+            "<ul><li>a</li><li>b</li></ul>"
+            "<ol><li>one</li><li>two</li></ol>"
+            "<blockquote>a wise quote</blockquote>"
+            "<pre><code>code here\n</code></pre></div>",
+        )
 
 
 if __name__ == "__main__":
